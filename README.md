@@ -1,10 +1,6 @@
 # LLM Test Suite with Python
 
-Comprehensive test suite for testing Artificial Intelligence Language Learning Models (LLMs) using Python. This project provides automated testing, validation, and performance analysis for AI models.
-
-## 🎯 About this Project
-
-This is a **Python-based testing framework** designed to validate and test AI Language Learning Models (LLMs). It provides comprehensive testing capabilities for AI model functionality, performance, and quality validation.
+Test suite for testing Artificial Intelligence Language Learning Models (LLMs) using Python. This project provides automated testing, validation, and performance analysis for AI models.
 
 ## 🛠️ Technical Stack & Tools
 
