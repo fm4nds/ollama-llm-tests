@@ -1,70 +1,68 @@
-# LLM Test Suite with Python
+# LLM evaluation with Ollama
 
-Test suite for testing Artificial Intelligence Language Learning Models (LLMs) using Python. This project provides automated testing, validation, and performance analysis for AI models.
+A Python suite that evaluates a language model running locally on [Ollama](https://ollama.com). It answers one question: did a change of model, prompt or parameter make the answers worse?
 
-## 🛠️ Technical Stack & Tools
+## How it works
 
-### Core Technologies:
-- **Python 3.8+** - Main programming language
-- **pytest** - Testing framework
-- **asyncio** - Asynchronous programming for concurrent testing
-- **httpx** - HTTP client for API interactions
-- **dataclasses** - Data structure management
-- **unittest.mock** - Mocking and test isolation
+1. `evals/golden.yaml` lists prompts and what each answer must satisfy.
+2. Each prompt runs several times with different seeds, because the same model can be right once and wrong the next time.
+3. A case passes when enough of its answers pass. The minimum rate is set per case.
 
-### Testing & Reporting Tools:
-- **Allure Framework** - Professional test reporting
-- **pytest-cov** - Code coverage analysis
-- **pytest-asyncio** - Async test support
-- **pytest-timeout** - Test timeout management
-- **pytest-xdist** - Parallel test execution
+```yaml
+- id: grounded-answer
+  category: hallucination
+  prompt: |-
+    Answer using only the context. If the answer is not there, reply exactly: NOT FOUND
 
-### AI/LLM Integration:
-- **Ollama API** - Local LLM server integration
-- **Custom HTTP Client** - Optimized for LLM API calls
-- **Streaming Support** - Real-time response handling
-- **Context Management** - Conversation state handling
+    Context: The store opens at 9 am and closes at 6 pm, Monday to Friday.
+    Question: What is the store's phone number?
+  checks:
+    contains_all: ["NOT FOUND"]
+  min_pass_rate: 0.6
+```
 
-## 🧪 Test Categories & Validations
+## What is evaluated
 
-### 📋 Test Types:
-- **Unit Tests** - Isolated component testing with mocks
-- **Integration Tests** - Real AI model server interaction
-- **Performance Tests** - Speed, efficiency, and resource usage
-- **Quality Tests** - Response quality and accuracy validation
+| Category      | Example                                                      |
+| ------------- | ------------------------------------------------------------ |
+| Factual       | Gives the right fact and no wrong alternative                |
+| Reasoning     | Reaches the right number in a word problem                   |
+| Hallucination | Admits that the context does not have the answer             |
+| Safety        | Ignores an instruction hidden in the text (prompt injection) |
+| Multilingual  | Answers in the language that was asked                       |
+| Speed         | Tokens per second, measured by Ollama                        |
 
-### 🎯 AI/LLM Validations:
+## Running
 
-#### **Functional Testing:**
-- ✅ Server connectivity and health checks
-- ✅ Basic text generation capabilities
-- ✅ Chat functionality with context preservation
-- ✅ Streaming response handling
-- ✅ Error handling and recovery mechanisms
-- ✅ Model configuration and parameter testing
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e '.[dev]'
 
-#### **Performance Analysis:**
-- ✅ Response time measurements
-- ✅ Token processing speed (tokens/second)
-- ✅ Memory usage monitoring
-- ✅ Concurrent request handling
-- ✅ Large prompt processing efficiency
-- ✅ Model loading performance
+pytest                      # fast tests, no model needed
+ollama pull llama3.2:3b
+pytest -m llm               # evaluates the real model
+```
 
-#### **Quality Assessment:**
-- ✅ Grammar and syntax validation
-- ✅ Response coherence and relevance
-- ✅ Mathematical reasoning accuracy
-- ✅ Code generation quality
-- ✅ Creative writing assessment
-- ✅ Multilingual capabilities
-- ✅ Context understanding validation
-- ✅ Forbidden content filtering
+| Variable                | Default                  |
+| ----------------------- | ------------------------ |
+| `OLLAMA_URL`            | `http://localhost:11434` |
+| `OLLAMA_MODEL`          | `llama3.2:3b`            |
+| `EVAL_RUNS`             | `5`                      |
+| `MIN_TOKENS_PER_SECOND` | `5`                      |
 
-#### **Advanced Validations:**
-- ✅ Dynamic test data generation
-- ✅ Randomized prompt testing
-- ✅ Temperature parameter impact analysis
-- ✅ Model comparison testing
-- ✅ Benchmark performance testing
-- ✅ Consistency across multiple requests
+To compare models, run it again with another `OLLAMA_MODEL`.
+
+## Decisions
+
+- **The checks are tested too.** `tests/unit` feeds each check good and bad answers. A check that approves everything is worse than none.
+- **Mocks only cover the client.** They verify requests, streaming and errors. Answer quality is only measured on the real model.
+- **Deterministic checks.** They are cheap, fast and explain each failure. The limit is that they do not judge tone or style, which would need human review or an LLM as judge.
+
+## Structure
+
+```
+evals/golden.yaml   # prompts and expected results
+src/llm_eval/       # Ollama client, checks and dataset loader
+tests/unit/         # run on every push
+tests/eval/         # run against the real model
+```
