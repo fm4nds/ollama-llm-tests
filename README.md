@@ -66,3 +66,7 @@ src/llm_eval/       # Ollama client, checks and dataset loader
 tests/unit/         # run on every push
 tests/eval/         # run against the real model
 ```
+
+---
+
+Made by [Amanda Lima](https://fm4nds.github.io/en/), Senior QA Engineer.
